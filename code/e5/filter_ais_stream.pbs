@@ -1,0 +1,16 @@
+#!/bin/sh
+#PBS -N e5_filter
+#PBS -q short
+#PBS -l nodes=1:ppn=32
+#PBS -l walltime=00:30:00
+#PBS -j oe
+#PBS -o /public/jxsl_hcz/cogho/e5/filter.out
+#PBS -V
+
+cd /public/jxsl_hcz/cogho/e5 || exit 1
+P=/public/jxsl_hcz/envs/llmpot/bin/python
+$P filter_ais_stream.py \
+  --zip AIS_2023_06_15.zip \
+  --out ais_puget_30s.csv \
+  --t0 2023-06-15T12:00:00 --t1 2023-06-15T18:00:00 \
+  --lat 47.0 48.5 --lon -123.5 -122.0 --min-fix 8

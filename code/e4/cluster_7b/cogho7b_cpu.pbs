@@ -1,0 +1,47 @@
+#!/bin/sh
+# 江西计算中心 PBS 作业：7B KV-cache 测量（CPU 分支）
+# 提交： qsub cogho7b_cpu.pbs
+#
+# 手册要点（必须遵守）：
+#   - ppn 必须和所选队列的单节点核数一致，否则无法计算
+#       cu=24  short=32  thr=32  four=40  fivel=128  fives=128  six=128
+#   - -V 必须保留（把登录节点的环境变量带到计算节点）
+#   - 计算节点一般不能上网：torch/transformers 和模型都要在登录节点准备好
+
+#PBS -N cogho7b
+#PBS -q fives
+#PBS -l nodes=1:ppn=128
+#PBS -l walltime=08:00:00
+#PBS -j oe
+#PBS -o cogho7b.out
+#PBS -V
+
+cd "$PBS_O_WORKDIR" || exit 1
+
+echo "=== job start $(date) ==="
+echo "host      : $(hostname)"
+echo "nproc     : $(nproc)"
+echo "workdir   : $(pwd)"
+nvidia-smi 2>/dev/null | head -12 || echo "no GPU on this node"
+
+# ---- 线程数：用满这个节点申请到的核 ----------------------------------
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-128}
+export MKL_NUM_THREADS=$OMP_NUM_THREADS
+export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS
+
+# ---- 激活环境 ---------------------------------------------------------
+# 改成你在登录节点上建的 conda 环境；若用 module 加载，改成 module load ...
+. "$HOME/miniconda3/etc/profile.d/conda.sh"
+conda activate cogho || exit 1
+python -V
+
+# ---- 7B 测量（CPU, fp32） --------------------------------------------
+# 模型放 $HOME/models/Qwen2.5-7B-Instruct
+python e4/kv_handover.py \
+  --model "$HOME/models/Qwen2.5-7B-Instruct" \
+  --device cpu \
+  --lengths 256,512,1024,2048,4096 \
+  --repeats 3 \
+  --out "$HOME/cogho_out/cpu7b" || exit 1
+
+echo "=== job end $(date) ==="

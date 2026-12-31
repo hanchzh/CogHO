@@ -1,0 +1,44 @@
+#!/bin/sh
+# 江西计算中心 PBS 作业：7B KV-cache 测量（GPU 分支）
+# 只有 PROBE.sh 显示有 GPU 节点时才用这个；先按实际队列改 3 行：
+#   #PBS -q <GPU 队列名>
+#   #PBS -l nodes=1:ppn=<核数>:gpu=<卡数>
+#   (队列名/核数/显存以 qstat -Q、pbsnodes -a 的输出为准)
+#
+# 提交： qsub cogho7b_gpu.pbs
+
+#PBS -N cogho7b_gpu
+#PBS -q gpu
+#PBS -l nodes=1:ppn=8:gpu=1
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -o cogho7b_gpu.out
+#PBS -V
+
+cd "$PBS_O_WORKDIR" || exit 1
+
+echo "=== job start $(date) ==="
+echo "host      : $(hostname)"
+nvidia-smi || exit 1
+
+. "$HOME/miniconda3/etc/profile.d/conda.sh"
+conda activate cogho || exit 1
+
+# 先诊断（ratio 必须 ≈1），再测量
+python e4/diagnose_kv.py "$HOME/models/Qwen2.5-7B-Instruct" 256 || exit 1
+python e4/kv_handover.py \
+  --model "$HOME/models/Qwen2.5-7B-Instruct" \
+  --device cuda \
+  --lengths 256,512,1024,2048,4096 \
+  --repeats 3 \
+  --out "$HOME/cogho_out/gpu7b" || exit 1
+
+# 同一张卡上的 1.5B 锚点（PLAN_7B.md 要求：比较要在同卡同长度上做）
+python e4/kv_handover.py \
+  --model "$HOME/models/Qwen2.5-1.5B-Instruct" \
+  --device cuda \
+  --lengths 256,512,1024,2048,4096 \
+  --repeats 3 \
+  --out "$HOME/cogho_out/gpu7b" || exit 1
+
+echo "=== job end $(date) ==="

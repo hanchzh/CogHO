@@ -1,0 +1,18 @@
+#!/bin/sh
+#PBS -N e5_bench
+#PBS -q fives
+#PBS -l nodes=1:ppn=128
+#PBS -l walltime=01:00:00
+#PBS -j oe
+#PBS -o /public/jxsl_hcz/cogho/e5/bench.out
+#PBS -V
+
+cd /public/jxsl_hcz/cogho/e5 || exit 1
+export OMP_NUM_THREADS=128
+export MKL_NUM_THREADS=128
+export OPENBLAS_NUM_THREADS=128
+export TOKENIZERS_PARALLELISM=false
+P=/public/jxsl_hcz/envs/llmpot/bin/python
+$P bench_models.py \
+  --models /public/jxsl_hcz/models/Qwen2.5-0.5B-Instruct,/public/jxsl_hcz/models/Qwen2.5-1.5B-Instruct,/public/jxsl_hcz/models/Qwen2.5-7B-Instruct \
+  --threads 128 --max-new 8

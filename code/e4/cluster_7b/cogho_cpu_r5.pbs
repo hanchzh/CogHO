@@ -1,0 +1,30 @@
+#!/bin/sh
+# confirmation run: repeats=5, all three models (cluster CPU)
+#PBS -N cogho_cpu_r5
+#PBS -q fives
+#PBS -l nodes=1:ppn=128
+#PBS -l walltime=02:00:00
+#PBS -j oe
+#PBS -o /public/jxsl_hcz/cogho/cogho_cpu_r5.out
+#PBS -V
+
+cd /public/jxsl_hcz/cogho || exit 1
+echo "=== start $(date) ==="
+hostname; nproc
+export OMP_NUM_THREADS=128
+export MKL_NUM_THREADS=128
+export OPENBLAS_NUM_THREADS=128
+export TOKENIZERS_PARALLELISM=false
+P=/public/jxsl_hcz/envs/llmpot/bin/python
+OUT=/public/jxsl_hcz/cogho_out/cpu_r5
+
+for M in Qwen2.5-0.5B-Instruct Qwen2.5-1.5B-Instruct Qwen2.5-7B-Instruct; do
+  echo "=== $M  $(date) ==="
+  $P /public/jxsl_hcz/cogho/e4/kv_handover.py \
+     --model /public/jxsl_hcz/models/$M \
+     --device cpu \
+     --lengths 256,512,1024,2048,4096 \
+     --repeats 5 \
+     --out $OUT || exit 1
+done
+echo "=== end $(date) ==="

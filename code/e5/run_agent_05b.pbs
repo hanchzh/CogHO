@@ -1,0 +1,22 @@
+#!/bin/sh
+#PBS -N e5_agent05b
+#PBS -q fives
+#PBS -l nodes=1:ppn=128
+#PBS -l walltime=03:00:00
+#PBS -j oe
+#PBS -o /public/jxsl_hcz/cogho/e5/agent_run_05b.out
+#PBS -V
+
+cd /public/jxsl_hcz/cogho/e5 || exit 1
+export OMP_NUM_THREADS=128
+export MKL_NUM_THREADS=128
+export OPENBLAS_NUM_THREADS=128
+export TOKENIZERS_PARALLELISM=false
+P=/public/jxsl_hcz/envs/llmpot/bin/python
+$P agent_loop.py \
+  --episodes agent_episodes.json \
+  --small /public/jxsl_hcz/models/Qwen2.5-0.5B-Instruct \
+  --large /public/jxsl_hcz/models/Qwen2.5-7B-Instruct \
+  --outdir /public/jxsl_hcz/cogho/e5/out_agent_05b \
+  --conditions small_full,small_none,large_full,large_none \
+  --threads 128 --max-new 24
